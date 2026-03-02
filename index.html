@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harper's Bazaar Inside</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap');
+        
+        /* Custom Utilities */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .font-serif {
+            font-family: 'Didot', 'Bodoni MT', 'Playfair Display', 'Times New Roman', serif;
+        }
+    </style>
+</head>
+<body class="bg-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS (Replaced Lucide imports with inline SVGs for portability) ---
+        const IconWrapper = ({ children, size = 24, strokeWidth = 1.5, className = "", onClick, onMouseEnter, onMouseLeave }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth={strokeWidth} 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+                onClick={onClick}
+                onMouseEnter={onMouseEnter}
+                onMouseLeave={onMouseLeave}
+            >
+                {children}
+            </svg>
+        );
+
+        const Menu = (props) => <IconWrapper {...props}><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/></IconWrapper>;
+        const Search = (props) => <IconWrapper {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></IconWrapper>;
+        const ArrowLeft = (props) => <IconWrapper {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></IconWrapper>;
+        const ArrowRight = (props) => <IconWrapper {...props}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></IconWrapper>;
+        const ChevronDown = (props) => <IconWrapper {...props}><polyline points="6 9 12 15 18 9"/></IconWrapper>;
+        const Minus = (props) => <IconWrapper {...props}><line x1="5" y1="12" x2="19" y2="12"/></IconWrapper>;
+        const Plus = (props) => <IconWrapper {...props}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></IconWrapper>;
+        const Share = (props) => <IconWrapper {...props}><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></IconWrapper>;
+        const Bookmark = (props) => <IconWrapper {...props}><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></IconWrapper>;
+        const Star = (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={props.size || 24} height={props.size || 24} viewBox="0 0 24 24" fill="currentColor" stroke="none" className={props.className}>
+                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+            </svg>
+        );
+
+        // --- ASSETS & CONSTANTS ---
+        const IMAGES = {
+            hero: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?q=80&w=1908&auto=format&fit=crop", 
+        };
+
+        const ARTICLES = [
+            {
+                id: 1,
+                category: "Immersion",
+                title: "Can Immersion Still Mean Something?",
+                subtitle: "A deep dive into the curatorial choices of the new 'Inside' experience.",
+                author: "By Adrian Gonzalez",
+                date: "April 15, 2027",
+                image: "https://images.unsplash.com/photo-1551024506-0bccd828d307?q=80&w=1000",
+                content: [
+                "The word \"immersive\" has become suspect. Too many places promise an experience and deliver a backdrop. Too many exhibitions flirt with the spectacular to mask the void. So the question arises: can Harper's Bazaar Inside avoid the trap of hollow performance art?",
+                "At first glance, all the codes are there: a 360° room, iconic projections, interactive devices, an Instagrammable photo studio. The risk? The visitor merely plays a role in a setting designed to be photographed.",
+                "But here, the staging is not a camouflage, it is a language.",
+                "That is where the difference lies: the experience is not a posture, it is a change of status. From spectator to actor. From image to thought. The performative becomes relevant when it truly engages."
+                ]
+            },
+            {
+                id: 2,
+                category: "Fashion",
+                title: "\"Inside\" Is for the New Generation",
+                subtitle: "How digital culture reshaped the physical runway experience.",
+                author: "By Sarah Jenkins",
+                date: "April 16, 2027",
+                image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?q=80&w=1000",
+                content: [
+                "The new generation no longer wants to view culture from a distance. It wants to inhabit it.",
+                "In a world saturated with images, visual authority is no longer enough. Young audiences are looking for an embodied, participatory, shareable—but also meaningful—experience. Inside responds precisely to this tension.",
+                "The new generation doesn't just want to be seen.",
+                "It wants to participate. To understand. To create."
+                ]
+            }
+        ];
+
+        const TICKET_TYPES = [
+            {
+                id: 'adult',
+                title: 'Adult',
+                price: 45,
+                description: 'Standard rate, full immersive experience.'
+            },
+            {
+                id: 'student',
+                title: 'Student',
+                price: 35,
+                description: 'Reduced rate for young audiences.'
+            },
+            {
+                id: 'family',
+                title: 'Family Pack',
+                price: 195,
+                subtitle: '(5 pers.)',
+                description: 'Collective and intergenerational discovery.'
+            }
+        ];
+
+        const REVIEWS = [
+            {
+                id: 1,
+                text: "I thought I was visiting an exhibition. I lived an editorial. The 360° immersive room is incredible, but the photo studio is the highlight. You leave with your own cover, and a real emotion.",
+                name: "Camille R., 29",
+                role: "Art Director, Brooklyn"
+            },
+            {
+                id: 2,
+                text: "The editorial workshop surprised me. Writing your own article in a newsroom setting is brilliant. It's not just aesthetic, it's intelligent.",
+                name: "Marc L., 41",
+                role: "Consultant, Manhattan"
+            },
+            {
+                id: 3,
+                text: "As a fashion student, it's an inspiring experience. You touch the materials, you understand the icons differently. It's immersive without being cliché.",
+                name: "Sofia M., 19",
+                role: "Fashion Student, SoHo"
+            },
+            {
+                id: 4,
+                text: "I came on a trip to New York. It was one of the most elegant experiences of my stay. Everything is thought out to the last detail.",
+                name: "Claire D., 23",
+                role: "Tourist, Paris"
+            },
+            {
+                id: 5,
+                text: "We came for the culture, we stayed for the coffee. The Ice Cube Ritual is spectacular. We'll be back, even without redoing the exhibition.",
+                name: "Daniel & Mia, 33 & 36",
+                role: "Visitors, Jersey City"
+            },
+            {
+                id: 6,
+                text: "I've been reading Harper's Bazaar for 20 years. Seeing the magazine come to life is a deeply moving experience.",
+                name: "Patricia W., 52",
+                role: "Long-time Subscriber"
+            }
+        ];
+
+        const COUNTRIES = [
+            "United States", "France", "United Kingdom", "Canada", "Germany", "Italy", "Spain", 
+            "China", "Japan", "Australia", "Brazil", "Belgium", "Switzerland", "Netherlands", 
+            "Sweden", "Norway", "Denmark", "Portugal", "Greece", "Ireland", "Mexico", 
+            "Argentina", "India", "South Korea", "Russia", "South Africa", "United Arab Emirates"
+        ];
+
+        const FONTS = {
+            didot: '"Didot", "Bodoni MT", "Times New Roman", serif',
+            sans: '"Inter", "Helvetica Neue", Arial, sans-serif'
+        };
+
+        // --- COMPONENTS ---
+
+        const Header = ({ navigateTo, currentScreen, goBack }) => (
+            <header className={`fixed top-0 w-full z-50 transition-colors duration-300 h-[120px] ${currentScreen === 'article' ? 'bg-white text-black border-b border-gray-100' : 'bg-black text-white'}`}>
+                <div className="max-w-md mx-auto h-full flex flex-col justify-between px-5 pt-4 pb-0">
+                
+                {/* Top Row: SIGN IN & SUBSCRIBE */}
+                <div className="flex justify-between items-center relative z-10">
+                    <span className="text-[10px] font-bold tracking-[0.15em] uppercase cursor-pointer hover:opacity-70 transition-opacity">Sign In</span>
+                    <button className={`px-4 py-1.5 rounded-full text-[10px] font-bold tracking-widest uppercase transition-colors ${currentScreen === 'article' ? 'bg-black text-white hover:bg-gray-800' : 'bg-white text-black hover:bg-gray-200'}`}>
+                    Subscribe
+                    </button>
+                </div>
+
+                {/* Middle Row: Logo Area */}
+                <div className="absolute top-0 left-0 w-full h-full flex items-center justify-center pointer-events-none">
+                    <div className="text-center transform translate-y-[-2px] pointer-events-auto cursor-pointer" onClick={() => navigateTo('home')}>
+                        <h1 className={`text-[3.8rem] tracking-tight leading-none scale-y-110 font-normal ${currentScreen === 'article' ? 'text-black' : 'text-white'}`} style={{ fontFamily: FONTS.didot }}>
+                        BAZAAR
+                        </h1>
+                    </div>
+                </div>
+
+                {/* Icons positioned absolutely to match layout */}
+                <div 
+                    className="absolute top-[45%] left-5 transform -translate-y-1/2 cursor-pointer p-2 -ml-2 hover:opacity-70 transition-opacity"
+                    onClick={() => {
+                    if (currentScreen !== 'home') goBack();
+                    }}
+                >
+                    {currentScreen === 'home' ? (
+                    <Menu size={24} strokeWidth={1.5} />
+                    ) : (
+                    <ArrowLeft size={24} strokeWidth={1.5} />
+                    )}
+                </div>
+                
+                <div className="absolute top-[45%] right-5 transform -translate-y-1/2">
+                    <Search size={22} strokeWidth={1.5} className="cursor-pointer" />
+                </div>
+
+                {/* Bottom Row: Navigation */}
+                <nav className={`flex justify-between items-center h-10 text-[10px] font-bold uppercase tracking-widest overflow-x-auto no-scrollbar gap-8 border-t ${currentScreen === 'article' ? 'border-gray-100 text-black' : 'border-gray-800 text-white'}`}>
+                    {['Fashion', 'Beauty', 'Shopping', 'Celebrity', 'Culture'].map(item => (
+                        <span key={item} className="whitespace-nowrap cursor-pointer opacity-80 hover:opacity-100 transition-opacity">{item}</span>
+                    ))}
+                    <span 
+                    onClick={() => navigateTo('home')}
+                    className={`whitespace-nowrap cursor-pointer relative ${currentScreen !== 'ticket' ? 'opacity-100' : 'opacity-80'}`}
+                    >
+                    Ticket office
+                    {currentScreen !== 'ticket' && <span className={`absolute -bottom-[9px] left-0 w-full h-[1px] ${currentScreen === 'article' ? 'bg-black' : 'bg-white'}`}></span>}
+                    </span>
+                </nav>
+                </div>
+            </header>
+        );
+
+        const VisitorReviews = () => {
+            const scrollRef = useRef(null);
+            const [isHovered, setIsHovered] = useState(false);
+
+            useEffect(() => {
+                let interval;
+                if (!isHovered) {
+                    interval = setInterval(() => {
+                        if (scrollRef.current) {
+                            const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+                            // If we reached the end, snap back to start smoothly
+                            if (scrollLeft + clientWidth >= scrollWidth - 10) {
+                                scrollRef.current.scrollTo({ left: 0, behavior: 'smooth' });
+                            } else {
+                                // Scroll by approx one card width
+                                scrollRef.current.scrollBy({ left: 320, behavior: 'smooth' });
+                            }
+                        }
+                    }, 3500); // 3.5s auto-scroll lent
+                }
+                return () => clearInterval(interval);
+            }, [isHovered]);
+
+            const scrollBy = (direction) => {
+                if (scrollRef.current) {
+                    const amount = direction === 'left' ? -320 : 320;
+                    scrollRef.current.scrollBy({ left: amount, behavior: 'smooth' });
+                }
+            };
+
+            return (
+                <div 
+                    className="w-[calc(100%+3rem)] -ml-6 bg-[#F5F5F5] text-black py-16 mt-6 px-6 relative"
+                    onMouseEnter={() => setIsHovered(true)}
+                    onMouseLeave={() => setIsHovered(false)}
+                    onTouchStart={() => setIsHovered(true)}
+                    onTouchEnd={() => setIsHovered(false)}
+                >
+                    <div className="text-center mb-10">
+                        <h3 className="text-3xl mb-3" style={{ fontFamily: FONTS.didot }}>What Visitors Say</h3>
+                        <div className="w-10 h-[1px] bg-black mx-auto"></div>
+                    </div>
+
+                    {/* Left/Right controls (discreet) */}
+                    <button 
+                        onClick={() => scrollBy('left')} 
+                        className="absolute left-4 top-[55%] z-10 p-2 text-gray-400 hover:text-black transition-colors bg-white/80 rounded-full shadow-sm hidden sm:block"
+                    >
+                        <ArrowLeft size={16} />
+                    </button>
+                    <button 
+                        onClick={() => scrollBy('right')} 
+                        className="absolute right-4 top-[55%] z-10 p-2 text-gray-400 hover:text-black transition-colors bg-white/80 rounded-full shadow-sm hidden sm:block"
+                    >
+                        <ArrowRight size={16} />
+                    </button>
+
+                    <div 
+                        ref={scrollRef}
+                        className="flex gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-6 pt-2"
+                        style={{ scrollBehavior: 'smooth' }}
+                    >
+                        {REVIEWS.map((review) => (
+                            <div 
+                                key={review.id} 
+                                className="min-w-[280px] w-[280px] bg-white p-7 shadow-[0_4px_25px_rgba(0,0,0,0.04)] rounded-[2px] border border-gray-100 snap-center flex flex-col justify-between"
+                            >
+                                <div>
+                                    <div className="flex gap-[2px] mb-5 text-black">
+                                        {[...Array(5)].map((_, i) => <Star key={i} size={12} />)}
+                                    </div>
+                                    <p className="font-serif text-gray-800 text-[15px] leading-relaxed mb-8 italic">
+                                        "{review.text}"
+                                    </p>
+                                </div>
+                                <div className="border-t border-gray-100 pt-4">
+                                    <p className="text-[10px] font-sans font-bold uppercase tracking-[0.15em] text-black mb-1">{review.name}</p>
+                                    <p className="text-[9px] font-sans uppercase tracking-widest text-gray-400">{review.role}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const HomeView = ({ navigateTo, onArticleClick }) => (
+            <div className="pt-[120px] min-h-screen bg-black text-white flex flex-col font-serif pb-0">
+                <div className="max-w-md mx-auto w-full flex-grow flex flex-col relative">
+                
+                {/* Hero Image Area */}
+                <div className="relative w-full aspect-[3/4] overflow-hidden">
+                    <img 
+                        src={IMAGES.hero} 
+                        alt="Immersive Experience" 
+                        className="object-cover w-full h-full opacity-90"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black"></div>
+                </div>
+                
+                {/* Content Overlay */}
+                <div className="px-6 relative -mt-20 text-center flex-grow flex flex-col items-center">
+                    
+                    <div className="mb-8" style={{ fontFamily: FONTS.didot }}>
+                        <p className="text-2xl leading-none mb-2">The Experience</p>
+                        <h2 className="text-5xl leading-[0.9] mb-3">
+                            Harper’s Bazaar<br/>
+                            <span className="italic font-light">Inside,</span>
+                        </h2>
+                        <p className="text-3xl leading-none">Explained</p>
+                    </div>
+
+                    <div className="w-px h-12 bg-white/30 mx-auto mb-8"></div>
+
+                    {/* Editorial List Items */}
+                    <div className="w-full space-y-6 text-left mb-10">
+                        {ARTICLES.map((article) => (
+                            <div 
+                            key={article.id}
+                            onClick={() => onArticleClick(article)}
+                            className="flex gap-4 items-center group cursor-pointer"
+                            >
+                                <div className="w-20 h-20 bg-gray-800 overflow-hidden relative flex-shrink-0">
+                                    <img src={article.image} className="object-cover w-full h-full opacity-80 group-hover:opacity-100 transition-opacity" alt="Thumb" />
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-sans uppercase tracking-widest text-gray-400 mb-1">{article.category}</p>
+                                    <p className="text-lg leading-tight font-serif italic group-hover:underline decoration-white/50 underline-offset-4">{article.title}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    <button 
+                        onClick={() => navigateTo('booking')}
+                        className="bg-white text-black px-10 py-4 text-[10px] tracking-[0.25em] font-bold uppercase hover:bg-gray-200 transition-colors w-full mb-6"
+                    >
+                    Book Your Visit
+                    </button>
+
+                    {/* --- WHAT VISITORS SAY SECTION (MOVED TO HOME) --- */}
+                    <VisitorReviews />
+                </div>
+                </div>
+            </div>
+        );
+
+        const ArticleView = ({ article, navigateTo }) => {
+            const [touchStart, setTouchStart] = useState(null);
+            const [touchEnd, setTouchEnd] = useState(null);
+            const minSwipeDistance = 50;
+
+            const onTouchStart = (e) => {
+                setTouchEnd(null);
+                setTouchStart(e.targetTouches[0].clientX);
+            };
+
+            const onTouchMove = (e) => {
+                setTouchEnd(e.targetTouches[0].clientX);
+            };
+
+            const onTouchEnd = () => {
+                if (!touchStart || !touchEnd) return;
+                const distance = touchStart - touchEnd;
+                const isRightSwipe = distance < -minSwipeDistance;
+                if (isRightSwipe) navigateTo('home');
+            };
+
+            if (!article) return null;
+
+            return (
+                <div 
+                className="pt-[140px] min-h-screen bg-white text-black font-serif pb-20 animate-in fade-in slide-in-from-bottom-4 duration-500"
+                onTouchStart={onTouchStart}
+                onTouchMove={onTouchMove}
+                onTouchEnd={onTouchEnd}
+                >
+                <div className="max-w-md mx-auto px-5">
+                    
+                    <div className="text-center mb-6">
+                        <span className="text-[10px] font-bold font-sans uppercase tracking-[0.2em] text-red-600 block mb-4">{article.category}</span>
+                        <h1 className="text-4xl leading-tight mb-4" style={{ fontFamily: FONTS.didot }}>{article.title}</h1>
+                        <p className="text-lg italic text-gray-600 leading-snug mb-6">{article.subtitle}</p>
+                        <div className="flex justify-center items-center gap-2 text-[10px] font-sans uppercase tracking-widest text-gray-400">
+                            <span>{article.author}</span>
+                            <span className="w-1 h-1 bg-gray-300 rounded-full"></span>
+                            <span>{article.date}</span>
+                        </div>
+                    </div>
+
+                    <div className="w-full aspect-[3/2] overflow-hidden mb-8">
+                        <img src={article.image} alt={article.title} className="w-full h-full object-cover" />
+                    </div>
+
+                    <div className="prose prose-lg mx-auto font-serif select-text">
+                        <p className="first-letter:text-6xl first-letter:float-left first-letter:mr-3 first-letter:mt-[-10px] first-letter:font-serif first-letter:leading-none text-gray-900 leading-relaxed mb-6">
+                        {article.content[0]}
+                        </p>
+                        {article.content.slice(1).map((para, i) => (
+                        <p key={i} className="text-gray-900 leading-relaxed mb-6">{para}</p>
+                        ))}
+                    </div>
+
+                    <div className="border-t border-b border-gray-100 py-4 flex justify-between items-center mt-12 mb-8">
+                        <div className="flex gap-4">
+                        <Share size={18} className="text-gray-400 cursor-pointer hover:text-black" />
+                        <Bookmark size={18} className="text-gray-400 cursor-pointer hover:text-black" />
+                        </div>
+                        <span className="text-[10px] font-bold font-sans uppercase tracking-widest text-gray-400">Share This Story</span>
+                    </div>
+
+                    <div className="bg-black text-white p-8 text-center mb-8">
+                        <h3 className="text-2xl mb-2" style={{ fontFamily: FONTS.didot }}>Experience it Live</h3>
+                        <p className="text-xs font-sans text-gray-400 mb-6">Don't just read about it. Be part of the story.</p>
+                        <button 
+                            onClick={() => navigateTo('booking')}
+                            className="bg-white text-black px-8 py-3 text-[10px] tracking-[0.2em] font-bold uppercase hover:bg-gray-200 transition-colors"
+                        >
+                        Get Tickets
+                        </button>
+                    </div>
+                    
+                    <div className="text-center text-[10px] text-gray-400 font-sans uppercase tracking-widest pb-8">
+                        &larr; Swipe to go back
+                    </div>
+
+                </div>
+                </div>
+            );
+        };
+
+        const BookingView = ({ formData, handleInputChange, setFormData, quantities, updateQuantity, getTotalItems, calculateTotal, navigateTo }) => (
+            <div className="pt-[130px] min-h-screen bg-[#F9F9F9] text-black font-serif pb-24">
+                <div className="max-w-md mx-auto px-5 py-6">
+                
+                <div className="mb-10 text-center">
+                    <h2 className="text-4xl mb-2" style={{ fontFamily: FONTS.didot }}>Book Your Visit</h2>
+                    <div className="flex items-center justify-center gap-4">
+                        <span className="h-px w-8 bg-black"></span>
+                        <p className="text-[10px] text-gray-500 font-sans uppercase tracking-[0.2em]">April 2027</p>
+                        <span className="h-px w-8 bg-black"></span>
+                    </div>
+                </div>
+
+                {/* Date Selector */}
+                <div className="bg-white p-5 border border-gray-100 mb-8 shadow-[0_2px_20px_rgba(0,0,0,0.02)]">
+                    <h3 className="text-[10px] font-bold font-sans uppercase tracking-widest mb-4 text-gray-400">Select Date</h3>
+                    <div className="flex justify-between gap-2 overflow-x-auto pb-2 no-scrollbar">
+                        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
+                            <div key={day} className={`flex flex-col items-center justify-center p-2 min-w-[48px] h-[65px] border cursor-pointer transition-all duration-300 ${i === 3 ? 'bg-black text-white border-black' : 'bg-white text-gray-300 border-gray-100 hover:border-gray-300 hover:text-gray-500'}`}>
+                                <span className="text-[9px] font-sans uppercase font-bold mb-1">{day}</span>
+                                <span className="text-xl font-serif leading-none" style={{ fontFamily: FONTS.didot }}>{20 + i}</span>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="mt-6 pt-5 border-t border-gray-100">
+                        <h3 className="text-[10px] font-bold font-sans uppercase tracking-widest mb-4 text-gray-400">Select Time</h3>
+                        <div className="grid grid-cols-3 gap-3">
+                            {['10:00', '14:00', '17:00'].map(time => (
+                            <button 
+                                key={time}
+                                onClick={() => setFormData(prev => ({...prev, time}))}
+                                className={`py-3 text-[11px] font-sans border transition-all duration-300 ${formData.time === time ? 'bg-black text-white border-black' : 'bg-white text-gray-400 border-gray-200 hover:border-black hover:text-black'}`}
+                            >
+                                {time}
+                            </button>
+                            ))}
+                        </div>
+                        </div>
+                </div>
+
+                {/* Ticket Quantity Selector */}
+                <div className="bg-white border border-gray-100 mb-8 shadow-[0_2px_20px_rgba(0,0,0,0.02)]">
+                    <div className="p-5 border-b border-gray-100 bg-gray-50">
+                        <h3 className="text-[10px] font-bold font-sans uppercase tracking-widest">Select Tickets</h3>
+                    </div>
+                    
+                    <div className="divide-y divide-gray-100">
+                    {TICKET_TYPES.map((ticket) => (
+                        <div key={ticket.id} className="p-5 flex flex-col gap-4">
+                            <div className="flex justify-between items-baseline">
+                            <div>
+                                <h4 className="text-xl font-serif" style={{ fontFamily: FONTS.didot }}>{ticket.title} <span className="text-sm text-gray-400 font-sans font-normal ml-1">{ticket.subtitle}</span></h4>
+                            </div>
+                            <span className="text-xl font-serif" style={{ fontFamily: FONTS.didot }}>${ticket.price}</span>
+                            </div>
+                            <p className="text-[11px] font-sans text-gray-400 leading-relaxed -mt-2">{ticket.description}</p>
+                            
+                            <div className="flex justify-end items-center gap-5 mt-2">
+                                <button 
+                                onClick={() => updateQuantity(ticket.id, -1)}
+                                className={`w-8 h-8 flex items-center justify-center rounded-full border transition-colors ${quantities[ticket.id] > 0 ? 'border-black text-black hover:bg-black hover:text-white' : 'border-gray-100 text-gray-200'}`}
+                                disabled={quantities[ticket.id] === 0}
+                                >
+                                <Minus size={12} />
+                                </button>
+                                <span className="font-sans font-bold w-4 text-center text-lg">{quantities[ticket.id]}</span>
+                                <button 
+                                onClick={() => updateQuantity(ticket.id, 1)}
+                                className="w-8 h-8 flex items-center justify-center rounded-full border border-black text-black hover:bg-black hover:text-white transition-colors"
+                                >
+                                <Plus size={12} />
+                                </button>
+                            </div>
+                        </div>
+                    ))}
+                    </div>
+                </div>
+
+                {/* Info Form */}
+                <div className="bg-white p-6 shadow-[0_2px_20px_rgba(0,0,0,0.02)] border border-gray-100 mb-6">
+                    <h3 className="text-[10px] font-bold font-sans uppercase tracking-widest mb-8 border-b border-gray-100 pb-3">Guest Details</h3>
+                    
+                    <div className="space-y-6 font-sans text-sm">
+                    <div className="grid grid-cols-2 gap-6">
+                        <div className="relative group">
+                            <input 
+                            name="firstName"
+                            value={formData.firstName}
+                            onChange={handleInputChange}
+                            className="w-full bg-transparent border-b border-gray-200 py-2 focus:outline-none focus:border-black transition-colors placeholder-transparent peer"
+                            placeholder="First Name"
+                            />
+                            <label className="absolute left-0 top-2 text-gray-400 text-xs transition-all peer-focus:-top-3 peer-focus:text-[9px] peer-focus:text-black peer-not-placeholder-shown:-top-3 peer-not-placeholder-shown:text-[9px] peer-not-placeholder-shown:text-black uppercase tracking-wider pointer-events-none">First Name</label>
+                        </div>
+                        <div className="relative group">
+                            <input 
+                            name="lastName"
+                            value={formData.lastName}
+                            onChange={handleInputChange}
+                            className="w-full bg-transparent border-b border-gray-200 py-2 focus:outline-none focus:border-black transition-colors placeholder-transparent peer"
+                            placeholder="Last Name"
+                            />
+                            <label className="absolute left-0 top-2 text-gray-400 text-xs transition-all peer-focus:-top-3 peer-focus:text-[9px] peer-focus:text-black peer-not-placeholder-shown:-top-3 peer-not-placeholder-shown:text-[9px] peer-not-placeholder-shown:text-black uppercase tracking-wider pointer-events-none">Last Name</label>
+                        </div>
+                    </div>
+                    <div className="relative group">
+                        <input 
+                        name="email"
+                        type="email"
+                        value={formData.email}
+                        onChange={handleInputChange}
+                        className="w-full bg-transparent border-b border-gray-200 py-2 focus:outline-none focus:border-black transition-colors placeholder-transparent peer"
+                        placeholder="Email Address"
+                        />
+                        <label className="absolute left-0 top-2 text-gray-400 text-xs transition-all peer-focus:-top-3 peer-focus:text-[9px] peer-focus:text-black peer-not-placeholder-shown:-top-3 peer-not-placeholder-shown:text-[9px] peer-not-placeholder-shown:text-black uppercase tracking-wider pointer-events-none">Email Address</label>
+                    </div>
+                    <div className="grid grid-cols-2 gap-6">
+                        <div className="relative group">
+                            <input 
+                                name="age"
+                                type="number"
+                                value={formData.age}
+                                onChange={handleInputChange}
+                                className="w-full bg-transparent border-b border-gray-200 py-2 focus:outline-none focus:border-black transition-colors placeholder-transparent peer"
+                                placeholder="Age"
+                            />
+                            <label className="absolute left-0 top-2 text-gray-400 text-xs transition-all peer-focus:-top-3 peer-focus:text-[9px] peer-focus:text-black peer-not-placeholder-shown:-top-3 peer-not-placeholder-shown:text-[9px] peer-not-placeholder-shown:text-black uppercase tracking-wider pointer-events-none">Age</label>
+                        </div>
+                        <div className="relative">
+                        <select 
+                            name="nationality"
+                            value={formData.nationality}
+                            onChange={handleInputChange}
+                            className="w-full bg-transparent border-b border-gray-200 py-2 appearance-none focus:outline-none focus:border-black text-gray-800 text-xs rounded-none"
+                        >
+                            <option value="">Nationality</option>
+                            {COUNTRIES.map(country => (
+                            <option key={country} value={country}>{country}</option>
+                            ))}
+                        </select>
+                        <ChevronDown size={12} className="absolute right-0 top-3 text-black pointer-events-none" />
+                        </div>
+                    </div>
+                    </div>
+                </div>
+
+                {/* Bottom Bar */}
+                <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-100 p-4 shadow-[0_-5px_30px_rgba(0,0,0,0.08)] z-40">
+                    <div className="max-w-md mx-auto flex justify-between items-center px-2">
+                    <div className="flex flex-col">
+                        <span className="text-[9px] uppercase text-gray-400 tracking-[0.2em] mb-1">Total ({getTotalItems()})</span>
+                        <span className="text-2xl font-serif leading-none" style={{ fontFamily: FONTS.didot }}>${calculateTotal()}</span>
+                    </div>
+                    <button 
+                        onClick={() => {
+                            if (getTotalItems() > 0) navigateTo('payment');
+                            else alert("Please select at least one ticket.");
+                        }}
+                        className={`px-10 py-3 text-[10px] tracking-[0.25em] font-bold uppercase transition-all duration-300 ${getTotalItems() > 0 ? 'bg-black text-white hover:bg-gray-800 shadow-lg' : 'bg-gray-100 text-gray-300 cursor-not-allowed'}`}
+                    >
+                        Continue
+                    </button>
+                    </div>
+                </div>
+
+                </div>
+            </div>
+        );
+
+        const PaymentView = ({ formData, quantities, calculateTotal, navigateTo }) => (
+            <div className="pt-[140px] min-h-screen bg-white text-black font-serif pb-20">
+                <div className="max-w-md mx-auto px-6">
+                
+                <div className="text-center mb-12">
+                    <h2 className="text-3xl mb-2 italic" style={{ fontFamily: FONTS.didot }}>Order Summary</h2>
+                    <div className="w-12 h-[2px] bg-black mx-auto mt-6"></div>
+                </div>
+
+                <div className="bg-[#FAFAFA] p-8 border border-gray-100 mb-8">
+                    <div className="flex justify-between items-start mb-8 border-b border-gray-200 pb-6">
+                    <div>
+                        <h3 className="text-xl font-serif mb-2" style={{ fontFamily: FONTS.didot }}>Harper's Bazaar Inside</h3>
+                        <p className="text-[9px] font-sans text-gray-400 uppercase tracking-[0.2em]">521 Broadway, SoHo</p>
+                    </div>
+                    <div className="text-right">
+                        <p className="font-serif text-lg" style={{ fontFamily: FONTS.didot }}>{formData.date}</p>
+                        <p className="text-[9px] font-sans text-gray-400 uppercase tracking-[0.2em] mt-1">{formData.time}</p>
+                    </div>
+                    </div>
+
+                    <div className="space-y-4 mb-8">
+                    {Object.entries(quantities).map(([key, qty]) => {
+                        if (qty === 0) return null;
+                        const ticket = TICKET_TYPES.find(t => t.id === key);
+                        return (
+                            <div key={key} className="flex justify-between font-sans text-xs">
+                                <span className="text-gray-600 tracking-wide">{qty}x {ticket.title}</span>
+                                <span className="font-medium">${qty * ticket.price}</span>
+                            </div>
+                        );
+                    })}
+                    <div className="flex justify-between font-sans text-xs pt-4 border-t border-dashed border-gray-200">
+                        <span className="text-gray-500">Service Fees</span>
+                        <span className="font-medium">$3.00</span>
+                    </div>
+                    </div>
+
+                    <div className="flex justify-between items-center border-t border-black pt-6">
+                    <span className="font-sans font-bold text-[10px] tracking-[0.2em] uppercase">Total Paid</span>
+                    <span className="font-serif text-3xl" style={{ fontFamily: FONTS.didot }}>${calculateTotal() + 3}</span>
+                    </div>
+                </div>
+
+                <div className="space-y-4">
+                    <button 
+                    onClick={() => navigateTo('ticket')}
+                    className="w-full bg-black text-white py-4 flex items-center justify-center gap-3 hover:bg-gray-900 transition-colors shadow-lg"
+                    >
+                    <div className="w-4 h-3 bg-white rounded-[2px] flex items-center justify-center relative overflow-hidden">
+                        <div className="w-full h-[2px] bg-black absolute top-0"></div> 
+                    </div>
+                    <span className="text-[10px] tracking-[0.25em] font-bold uppercase">Pay with Card</span>
+                    </button>
+
+                    <button 
+                    onClick={() => navigateTo('ticket')}
+                    className="w-full bg-white border border-gray-200 text-black py-4 flex items-center justify-center gap-3 hover:border-black transition-colors"
+                    >
+                    <span className="text-[10px] tracking-[0.25em] font-bold uppercase">Apple Pay</span>
+                    </button>
+                </div>
+                </div>
+            </div>
+        );
+
+        const TicketView = ({ formData, quantities, calculateTotal, navigateTo }) => (
+            <div className="pt-10 min-h-screen bg-[#F2F2F2] font-sans pb-10 flex flex-col items-center justify-center p-4">
+                
+                <div className="bg-white w-full max-w-[370px] shadow-2xl overflow-hidden relative">
+                
+                {/* HEADER TICKET PDF REPLICA */}
+                <div className="p-8 pb-2 text-center">
+                    <div className="mb-4">
+                        <span className="text-[10px] font-sans font-normal tracking-wide uppercase opacity-100 block mb-[-8px]">Harper's</span>
+                        <h1 className="text-[3.5rem] tracking-tight leading-none text-black scale-y-110 font-normal" style={{ fontFamily: FONTS.didot }}>
+                        BAZAAR
+                        </h1>
+                        <h2 className="text-4xl italic font-serif mt-[-5px] ml-2" style={{ fontFamily: FONTS.didot }}>Inside</h2>
+                    </div>
+                    
+                    <div className="py-4">
+                        <h3 className="font-sans font-bold text-[12px] tracking-[0.05em] uppercase border-t border-b border-black py-2 inline-block w-full">
+                        ADMISSION TICKET
+                        </h3>
+                    </div>
+
+                    {/* Info Grid - Identical to PDF */}
+                    <div className="grid grid-cols-2 gap-y-4 text-left mb-6 font-sans">
+                    <div>
+                        <p className="font-bold text-[10px] uppercase">Date of purchase:</p>
+                        <p className="font-mono text-[11px] text-gray-800 mt-1">04/17/2027</p>
+                    </div>
+                    <div>
+                        <p className="font-bold text-[10px] uppercase">Ticket number:</p>
+                        <p className="font-mono text-[11px] text-gray-800 mt-1">66523418</p>
+                    </div>
+                    <div>
+                        <p className="font-bold text-[10px] uppercase">File number:</p>
+                        <p className="font-mono text-[11px] text-gray-800 mt-1">331567</p>
+                    </div>
+                    </div>
+
+                    <div className="text-left mb-6 border-l-[3px] border-black pl-4 py-1">
+                        <p className="font-bold text-sm mb-1">Ticket valid Friday, April 22, 2027, at 5 p.m.</p>
+                        <p className="text-[10px] font-medium text-gray-800 mt-2">Please arrive 15 minutes prior to your scheduled entry time.</p>
+                        <p className="text-[10px] text-gray-500 mt-1 uppercase">Tickets cannot be exchanged or refunded.</p>
+                    </div>
+
+                    <div className="text-left mb-8">
+                        <p className="font-bold text-lg uppercase mb-2 border-b border-black pb-2 inline-block pr-10">
+                            {formData.firstName || 'Olivia'} {formData.lastName || 'MILLER'} - {quantities.adult > 0 ? 'Adult' : 'Guest'}
+                        </p>
+                        <div className="mt-4">
+                            <p className="text-[10px] font-bold uppercase mb-0">PRICE:</p>
+                            <p className="font-serif text-4xl mb-2" style={{ fontFamily: FONTS.didot }}>${calculateTotal()}</p>
+                            <p className="text-[10px] text-gray-600 italic">Includes access to all 5 immersive rooms.</p>
+                        </div>
+                    </div>
+
+                    <div className="text-left mb-8">
+                        <p className="font-bold text-[10px] uppercase mb-2">ADDRESS</p>
+                        <p className="font-serif text-sm leading-snug" style={{ fontFamily: FONTS.didot }}>
+                            Harper's Bazaar Inside<br/>
+                            521 Broadway, New York (SoHo)<br/>
+                            NY 10012, États-Unis
+                        </p>
+                    </div>
+
+                    {/* IMPORTANT INFO SECTION - Styled like PDF */}
+                    <div className="text-left border-t-[3px] border-black pt-6">
+                        <p className="font-bold text-[10px] uppercase mb-4 tracking-widest">IMPORTANT INFORMATION</p>
+                        <ul className="space-y-3 text-[10px] text-gray-700 leading-relaxed font-sans">
+                            <li><span className="mr-2">-</span>This ticket grants one-time entry to the immersive experience.</li>
+                            <li><span className="mr-2">-</span>Admission is guaranteed up to 30 minutes after the time shown on your ticket.</li>
+                            <li><span className="mr-2">-</span>Harper's Bazaar Inside is open daily from 10 a.m. to 7 p.m, except Mondays.</li>
+                            <li><span className="mr-2">-</span>Re-entry is not permitted once you exit the venue.</li>
+                            <li><span className="mr-2">-</span>Tickets are non-refundable and non-exchangeable.</li>
+                        </ul>
+                        <p className="text-[10px] font-bold mt-4">Last admission is at 5:30 p.m.</p>
+                        <p className="text-[10px] mt-1 text-gray-500">For more information, visit harpersbazaarinsideus.com.</p>
+                    </div>
+                    
+                    {/* GUIDELINES TEASER */}
+                    <div className="text-left mt-8 pt-4 border-t border-gray-200">
+                        <p className="font-bold text-[10px] uppercase mb-2 text-gray-400">EXPERIENCE GUIDELINES</p>
+                        <p className="text-[10px] text-gray-500 leading-relaxed">
+                            Photography is permitted without flash. Food and drinks are not permitted inside the exhibition rooms.
+                        </p>
+                    </div>
+
+                    {/* BARCODE */}
+                    <div className="mt-10 pt-4 flex flex-col items-center">
+                        <div className="h-14 w-full flex items-stretch justify-center gap-[2px] overflow-hidden opacity-90 mix-blend-multiply">
+                            {[...Array(65)].map((_, i) => (
+                                <div key={i} className={`bg-black ${Math.random() > 0.4 ? 'w-[1px]' : 'w-[3px]'}`}></div>
+                            ))}
+                        </div>
+                        <p className="font-mono text-[10px] mt-1 tracking-[0.3em]">331567-HB-NY</p>
+                    </div>
+
+                </div>
+                
+                <div onClick={() => navigateTo('home')} className="bg-black text-white p-5 text-center cursor-pointer hover:bg-gray-900 transition-colors mt-0">
+                    <span className="text-[10px] font-bold tracking-[0.25em] uppercase">Close Ticket</span>
+                </div>
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [currentScreen, setCurrentScreen] = useState('home'); // home, booking, payment, ticket, article
+            const [selectedArticle, setSelectedArticle] = useState(null);
+            const [loading, setLoading] = useState(false);
+            
+            // Form State
+            const [formData, setFormData] = useState({
+                firstName: '',
+                lastName: '',
+                email: '',
+                age: '',
+                nationality: 'United States',
+                date: '2027-04-22',
+                time: '17:00',
+            });
+
+            // Quantities State
+            const [quantities, setQuantities] = useState({
+                adult: 0,
+                student: 0,
+                family: 0
+            });
+
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({ ...prev, [name]: value }));
+            };
+
+            const updateQuantity = (type, delta) => {
+                setQuantities(prev => ({
+                ...prev,
+                [type]: Math.max(0, prev[type] + delta)
+                }));
+            };
+
+            const calculateTotal = () => {
+                let total = 0;
+                TICKET_TYPES.forEach(ticket => {
+                total += (quantities[ticket.id] || 0) * ticket.price;
+                });
+                return total;
+            };
+
+            const getTotalItems = () => {
+                return quantities.adult + quantities.student + quantities.family;
+            };
+
+            const navigateTo = (screen) => {
+                setLoading(true);
+                setTimeout(() => {
+                setCurrentScreen(screen);
+                setLoading(false);
+                window.scrollTo(0, 0);
+                }, 600);
+            };
+
+            const goBack = () => {
+                if (currentScreen === 'article') navigateTo('home');
+                else if (currentScreen === 'booking') navigateTo('home');
+                else if (currentScreen === 'payment') navigateTo('booking');
+                else navigateTo('home');
+            };
+
+            const handleArticleClick = (article) => {
+                setSelectedArticle(article);
+                navigateTo('article');
+            };
+
+            return (
+                <div className="relative bg-white min-h-screen font-sans antialiased text-black">
+                {currentScreen !== 'ticket' && <Header navigateTo={navigateTo} currentScreen={currentScreen} goBack={goBack} />}
+                
+                {loading && (
+                    <div className="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center">
+                    <h1 className="text-[3.5rem] animate-pulse tracking-tight text-white leading-none scale-y-110" style={{ fontFamily: FONTS.didot }}>BAZAAR</h1>
+                    <span className="text-white text-[10px] uppercase tracking-[0.5em] mt-4 animate-pulse">Loading Experience</span>
+                    </div>
+                )}
+
+                {currentScreen === 'home' && <HomeView navigateTo={navigateTo} onArticleClick={handleArticleClick} />}
+                
+                {currentScreen === 'article' && <ArticleView article={selectedArticle} navigateTo={navigateTo} />}
+
+                {currentScreen === 'booking' && (
+                    <BookingView 
+                    formData={formData} 
+                    handleInputChange={handleInputChange} 
+                    setFormData={setFormData}
+                    quantities={quantities}
+                    updateQuantity={updateQuantity}
+                    getTotalItems={getTotalItems}
+                    calculateTotal={calculateTotal}
+                    navigateTo={navigateTo}
+                    />
+                )}
+                
+                {currentScreen === 'payment' && (
+                    <PaymentView 
+                    formData={formData}
+                    quantities={quantities}
+                    calculateTotal={calculateTotal}
+                    navigateTo={navigateTo}
+                    />
+                )}
+                
+                {currentScreen === 'ticket' && (
+                    <TicketView 
+                    formData={formData}
+                    quantities={quantities}
+                    calculateTotal={calculateTotal}
+                    navigateTo={navigateTo}
+                    />
+                )}
+                
+                {currentScreen !== 'ticket' && currentScreen !== 'article' && (
+                    <footer className="bg-black text-white py-16 px-6 border-t border-gray-900 font-sans pb-24">
+                    <div className="max-w-md mx-auto text-center space-y-8">
+                        <h2 className="text-4xl tracking-tight scale-y-110" style={{ fontFamily: FONTS.didot }}>BAZAAR</h2>
+                        <div className="flex justify-center gap-8 text-[9px] uppercase tracking-[0.25em] text-gray-500 font-bold">
+                            <a 
+                            href="https://www.hearstmagazines.co.uk/harpers-bazaar-magazine-subscription-website?utm_source=harpersbazaar.com&utm_medium=referral&utm_campaign=us-websites" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="cursor-pointer hover:text-white transition-colors"
+                            >
+                            Subscribe
+                            </a>
+                            <a 
+                            href="https://www.instagram.com/harpersbazaarus/" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="cursor-pointer hover:text-white transition-colors"
+                            >
+                            Instagram
+                            </a>
+                        </div>
+                        <p className="text-[9px] text-gray-700 font-sans mt-8 uppercase tracking-widest">© 2027 Hearst Magazine Media, Inc.</p>
+                    </div>
+                    </footer>
+                )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
